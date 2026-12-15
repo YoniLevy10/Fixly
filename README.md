@@ -1,4 +1,18 @@
-# Fixly
+# Fixly · Provider matching
+
+![Job request → Matching → Accepted job](docs/portfolio-flow.svg)
+
+A maintenance team needs an electrician in a specific area. Fixly matches the request to available providers, then tracks acceptance and completion.
+
+**Next.js · TypeScript · Supabase Realtime**
+
+[Product](https://fixly.tech) · [Matching strategy](./docs/DIFFERENTIATION.md)
+
+[More work by Yoni Levy](https://github.com/YoniLevy10/levy_tech_site#readme) · [Contact](https://www.linkedin.com/in/yoni-levy-6082a9358/)
+
+---
+
+## Project notes · עברית
 
 רשת ביצוע לתחזוקה ובעלי מקצוע בישראל — עברית קודם.
 
