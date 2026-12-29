@@ -24,6 +24,11 @@ export type AnalyticsEvent =
   | 'midrag_linked'
   | 'midrag_linked_demo'
   | 'midrag_unlinked'
+  | 'media_preview_view'
+  | 'portfolio_video_start'
+  | 'portfolio_video_complete'
+  | 'portfolio_case_open'
+  | 'service_cta_click'
 
 /** Map product events → Meta standard events (Ads Manager optimization). */
 const META_STANDARD_EVENTS: Partial<Record<AnalyticsEvent, string>> = {

@@ -129,6 +129,6 @@ function isUnknownSeoSlug(pathname: string): boolean {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|icons/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|icons/|visual-proof-demo/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

@@ -7,6 +7,8 @@ import MidragVerifiedBadge from '@/components/shared/MidragVerifiedBadge'
 import AvailableTodayBadge from '@/components/shared/AvailableTodayBadge'
 import { formatPrice } from '@/lib/i18n/format-locale'
 import type { Locale } from '@/lib/i18n/types'
+import { featureFlags } from '@/lib/feature-flags'
+import VisualProCard from '@/components/professionals/VisualProCard'
 
 export type ProListCardLabels = {
   profile: string
@@ -48,6 +50,11 @@ export default function ProListCard({
   const rating = Math.min(5, Math.max(0, Number(pro.rating) || 0))
   const profileHref = withProductBase(productBaseUrl, routes.professional(pro.id))
   const chatHref = withProductBase(productBaseUrl, routes.chat(pro.id))
+
+  if (featureFlags.visualProof) {
+    // SEO lists pass no labels and stack vertically.
+    return <VisualProCard pro={pro} href={profileHref} locale={locale} layout={labels === DEFAULT_LABELS ? 'row' : 'grid'} />
+  }
 
   return (
     <div className="rounded-[var(--radius-lg)] border border-border bg-card p-4 hover:border-primary/35 transition-colors duration-[var(--dur-1)]">

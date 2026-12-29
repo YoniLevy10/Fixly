@@ -13,6 +13,9 @@ import {
 } from '@/lib/data/professionals-service'
 import { isSeedDemoProfessionalId } from '@/lib/data/seed-professionals'
 import { routes } from '@/lib/routes'
+import { featureFlags } from '@/lib/feature-flags'
+import { resolveProfileAccess } from '@/lib/visual-proof/access-server'
+import { isSampleProfessional, visibleProfessionals } from '@/lib/visual-proof/trust'
 import { SITE_URL } from '@/lib/site-config'
 import {
   resolveInternalLinkCitySlug,
@@ -38,7 +41,9 @@ export async function generateMetadata({
   }
 
   const { city, category } = resolveSeoCityAndCategory(pro)
-  const isDemo = isSeedDemoProfessionalId(pro.id)
+  const isDemo =
+    isSeedDemoProfessionalId(pro.id) ||
+    (featureFlags.visualProof && isSampleProfessional(pro.id))
   const cityPart = city?.nameHe ? ` ב${city.nameHe}` : ''
   const catPart = category?.nameHe ?? pro.title ?? pro.category
   const title = `${pro.name} — ${catPart}${cityPart}`
@@ -103,6 +108,9 @@ export default async function ProfessionalPage({ params }: ProfessionalPageProps
     )
     related = [...related, ...fallback]
   }
+  const visualProof = featureFlags.visualProof
+  const access = visualProof ? await resolveProfileAccess(pro.location) : undefined
+  if (visualProof) related = visibleProfessionals(related)
   related = related.slice(0, 6)
 
   const breadcrumbUi = [
@@ -149,7 +157,7 @@ export default async function ProfessionalPage({ params }: ProfessionalPageProps
         indexable={!isDemo && pro.isVerified}
       />
       <JsonLd data={breadcrumbLd} />
-      <JsonLd data={profileLd} />
+      {visualProof && isSampleProfessional(pro.id) ? null : <JsonLd data={profileLd} />}
       <div className="max-w-5xl mx-auto px-4 pt-4 lg:px-8">
         <SeoBreadcrumbs items={breadcrumbUi} />
         {servicesHref && city && category ? (
@@ -163,11 +171,11 @@ export default async function ProfessionalPage({ params }: ProfessionalPageProps
           </p>
         ) : null}
       </div>
-      <ProfessionalProfileView pro={pro} />
+      <ProfessionalProfileView pro={pro} access={access} />
       {related.length > 0 ? (
         <section
           aria-labelledby="related-pros-heading"
-          className="max-w-5xl mx-auto px-4 pb-10 lg:px-8 space-y-3"
+          className={`max-w-5xl mx-auto px-4 pb-10 lg:px-8 space-y-3${visualProof ? ' max-lg:pb-28' : ''}`}
         >
           <h2 id="related-pros-heading" className="text-lg font-bold">
             אנשי מקצוע דומים

@@ -10,6 +10,18 @@ import { useLocale } from '@/lib/i18n/locale-provider'
 import { track } from '@/lib/analytics/track'
 import { cn } from '@/lib/utils/cn'
 import type { Professional } from '@/types/professional'
+import Link from 'next/link'
+import { featureFlags } from '@/lib/feature-flags'
+import { isDemoDataMode } from '@/lib/data/demo-mode'
+import { ctaPrimary } from '@/components/media/styles'
+import { quickRequestHref } from '@/lib/visual-proof/access'
+import { catalogForDisplay, parseCatalogSort, type CatalogSort } from '@/lib/visual-proof/trust'
+
+const LEGACY_SORTS = [
+  ['rating', 'professionals.sortRating'],
+  ['price', 'professionals.sortPrice'],
+  ['jobs', 'professionals.sortJobs'],
+] as const
 
 export default function ProfessionalsScreen() {
   const { locale, t } = useLocale()
@@ -20,8 +32,11 @@ export default function ProfessionalsScreen() {
   const [selectedCategory, setSelectedCategory] = useState(
     searchParams.get('category') ?? '',
   )
-  const [sortBy, setSortBy] = useState<'rating' | 'price' | 'jobs'>(
-    (searchParams.get('sortBy') as 'rating' | 'price' | 'jobs') || 'rating',
+  const visualProof = featureFlags.visualProof
+  const [sortBy, setSortBy] = useState<CatalogSort>(
+    visualProof
+      ? parseCatalogSort(searchParams.get('sortBy'))
+      : (searchParams.get('sortBy') as 'rating' | 'price' | 'jobs') || 'rating',
   )
   const [showSort, setShowSort] = useState(false)
   const [professionals, setProfessionals] = useState<Professional[]>([])
@@ -43,7 +58,8 @@ export default function ProfessionalsScreen() {
     }
     const s = searchParams.get('sortBy') as 'rating' | 'price' | 'jobs' | null
     if (s === 'rating' || s === 'price' || s === 'jobs') setSortBy(s)
-  }, [searchParams])
+    else if (visualProof && s === 'performance') setSortBy(s)
+  }, [searchParams, visualProof])
 
   useEffect(() => {
     const params = new URLSearchParams()
@@ -65,7 +81,11 @@ export default function ProfessionalsScreen() {
       })
       .then((data) => {
         if (!controller.signal.aborted) {
-          const list = Array.isArray(data) ? data : []
+          const list = Array.isArray(data)
+            ? visualProof
+              ? catalogForDisplay(data, sortBy)
+              : data
+            : []
           setProfessionals(list)
           if (debouncedQuery || selectedCategory) {
             track('search_professional', {
@@ -88,7 +108,7 @@ export default function ProfessionalsScreen() {
       })
 
     return () => controller.abort()
-  }, [debouncedQuery, selectedCategory, sortBy, router, t])
+  }, [debouncedQuery, selectedCategory, sortBy, router, t, visualProof])
 
   const chips = useMemo(() => PROFESSIONALS_FILTER_CATEGORIES, [])
 
@@ -97,6 +117,10 @@ export default function ProfessionalsScreen() {
       <h1 className="fixly-page-title mb-4 animate-ios-fade">
         {t('professionals.title')}
       </h1>
+
+      {visualProof && isDemoDataMode() ? (
+        <p className="-mt-2 mb-4 text-[15px] text-foreground/75">{t('visualProof.sampleNotice')}</p>
+      ) : null}
 
       <div className="relative mb-3">
         <Search
@@ -149,7 +173,12 @@ export default function ProfessionalsScreen() {
         <button
           type="button"
           onClick={() => setShowSort((v) => !v)}
-          className="flex items-center gap-1 text-sm text-foreground/60 active:scale-[0.97]"
+          className={
+            visualProof
+              ? 'flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-foreground/80'
+              : 'flex items-center gap-1 text-sm text-foreground/60 active:scale-[0.97]'
+          }
+          aria-expanded={visualProof ? showSort : undefined}
         >
           <SlidersHorizontal size={16} />
           {t('professionals.sort')}
@@ -163,12 +192,9 @@ export default function ProfessionalsScreen() {
 
       {showSort && (
         <div className="ios27-surface p-3 mb-4 flex gap-2 animate-ios-slide-up">
-          {(
-            [
-              ['rating', 'professionals.sortRating'],
-              ['price', 'professionals.sortPrice'],
-              ['jobs', 'professionals.sortJobs'],
-            ] as const
+          {(visualProof
+            ? ([['performance', 'visualProof.sortPerformance'], ...LEGACY_SORTS] as const)
+            : LEGACY_SORTS
           ).map(([key, labelKey]) => (
             <button
               key={key}
@@ -179,6 +205,7 @@ export default function ProfessionalsScreen() {
               }}
               className={cn(
                 'flex-1 py-2 rounded-xl text-xs font-bold active:scale-[0.97]',
+                visualProof && 'min-h-11 text-sm',
                 sortBy === key ? 'bg-primary text-white' : 'bg-muted text-foreground/60',
               )}
             >
@@ -194,8 +221,17 @@ export default function ProfessionalsScreen() {
         </div>
       )}
 
-      <div className={cn('space-y-3', loading && professionals.length > 0 && 'opacity-70')}>
-        {loading && professionals.length === 0 && (
+      <div
+        className={cn(
+          visualProof ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-3',
+          loading && professionals.length > 0 && 'opacity-70',
+        )}
+      >
+        {visualProof && loading && professionals.length === 0 &&
+          [0, 1, 2].map((i) => (
+            <div key={i} aria-hidden className="h-80 animate-pulse rounded-[var(--radius-lg)] bg-muted motion-reduce:animate-none" />
+          ))}
+        {!visualProof && loading && professionals.length === 0 && (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((i) => (
               <div
@@ -206,11 +242,19 @@ export default function ProfessionalsScreen() {
           </div>
         )}
         {!loading && professionals.length === 0 && (
-          <div className="text-center py-10 space-y-1 rounded-[var(--radius-lg)] border border-border bg-card px-4">
+          <div className={`text-center py-10 space-y-1 rounded-[var(--radius-lg)] border border-border bg-card px-4${visualProof ? ' col-span-full' : ''}`}>
             <p className="text-sm font-extrabold text-foreground">{t('professionals.emptyTitle')}</p>
             <p className="text-xs text-muted-foreground">
               {t('professionals.emptyHint')}
             </p>
+            {visualProof && featureFlags.quickRequest ? (
+              <div className="space-y-3 pt-3">
+                <p className="text-[15px] text-foreground/75">{t('visualProof.describeInstead')}</p>
+                <Link href={quickRequestHref({ category: selectedCategory || undefined })} className={ctaPrimary}>
+                  {t('visualProof.openRequest')}
+                </Link>
+              </div>
+            ) : null}
           </div>
         )}
         {professionals.map((pro) => (

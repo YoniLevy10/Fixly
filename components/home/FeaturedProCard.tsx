@@ -6,12 +6,27 @@ import type { Professional } from '@/types/professional'
 import { routes } from '@/lib/routes'
 import AvailableTodayBadge from '@/components/shared/AvailableTodayBadge'
 import { useLocale } from '@/lib/i18n/locale-provider'
+import { featureFlags } from '@/lib/feature-flags'
+import VisualProCard from '@/components/professionals/VisualProCard'
 
 type FeaturedProCardProps = {
   professional: Professional
 }
 
-export default function FeaturedProCard({ professional: pro }: FeaturedProCardProps) {
+export default function FeaturedProCard(props: FeaturedProCardProps) {
+  return featureFlags.visualProof ? <VisualFeaturedCard {...props} /> : <LegacyFeaturedProCard {...props} />
+}
+
+function VisualFeaturedCard({ professional: pro }: FeaturedProCardProps) {
+  const { locale } = useLocale()
+  return (
+    <div className="w-64 shrink-0 snap-start lg:w-auto">
+      <VisualProCard pro={pro} href={routes.professional(pro.id)} locale={locale} layout="shelf" />
+    </div>
+  )
+}
+
+function LegacyFeaturedProCard({ professional: pro }: FeaturedProCardProps) {
   const { t } = useLocale()
   const rating = Math.min(5, Math.max(0, Number(pro.rating) || 0))
 

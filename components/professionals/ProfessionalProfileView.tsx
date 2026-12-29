@@ -8,12 +8,24 @@ import MidragVerifiedBadge from '@/components/shared/MidragVerifiedBadge'
 import { routes } from '@/lib/routes'
 import { useLocale } from '@/lib/i18n/locale-provider'
 import type { Professional } from '@/types/professional'
+import VisualProfileView from '@/components/professionals/VisualProfileView'
+import { featureFlags } from '@/lib/feature-flags'
+import type { VisualProofAccess } from '@/lib/visual-proof/access'
 
 type ProfessionalProfileViewProps = {
   pro: Professional
+  access?: VisualProofAccess
 }
 
-export default function ProfessionalProfileView({ pro }: ProfessionalProfileViewProps) {
+export default function ProfessionalProfileView({ pro, access }: ProfessionalProfileViewProps) {
+  return featureFlags.visualProof ? (
+    <VisualProfileView pro={pro} access={access} />
+  ) : (
+    <LegacyProfileView pro={pro} />
+  )
+}
+
+function LegacyProfileView({ pro }: ProfessionalProfileViewProps) {
   const { t } = useLocale()
   const hasReviews = (pro.reviewCount ?? 0) > 0
 

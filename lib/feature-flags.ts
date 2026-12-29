@@ -59,6 +59,13 @@ export const featureFlags = {
    * Open consumer create-request for every city in Israel.
    * See lib/regions/nationwide.ts
    */
+  /**
+   * Visual Proof UI (media-first home, landing, cards, profile).
+   * Opt-in — off by default. Inlined at build time; rebuild after changing.
+   */
+  get visualProof() {
+    return process.env.NEXT_PUBLIC_FF_VISUAL_PROOF === 'true'
+  },
   get nationwide() {
     return process.env.NEXT_PUBLIC_FF_NATIONWIDE === 'true'
   },

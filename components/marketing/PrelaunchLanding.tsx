@@ -15,6 +15,13 @@ import {
 } from 'lucide-react'
 import EntryNotice from '@/components/marketing/EntryNotice'
 import {
+  VisualProofHeroCopy,
+  VisualProofHeroVisual,
+  VisualProofSteps,
+} from '@/components/marketing/VisualProofLandingSections'
+import { featureFlags } from '@/lib/feature-flags'
+import { VISUAL_PROOF_VARIANT } from '@/lib/visual-proof/analytics'
+import {
   getStoredAttribution,
   getStoredReferral,
 } from '@/components/shared/ReferralCapture'
@@ -52,7 +59,8 @@ const emptyForm: FormState = {
 }
 
 /** Bump when shipping measurable CRO changes — filter in GA4 / Meta */
-const VARIANT = 'landing_v8'
+const VISUAL_PROOF = featureFlags.visualProof
+const VARIANT = VISUAL_PROOF ? `landing_${VISUAL_PROOF_VARIANT}` : 'landing_v8'
 
 function forceHebrewRtl() {
   document.documentElement.lang = 'he'
@@ -341,13 +349,27 @@ export default function PrelaunchLanding({
       <main id="top">
         {/* One composition: brand · headline · sub · CTA · product visual */}
         <section
-          className="prelaunch-hero mx-auto grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(300px,26rem)] lg:gap-14"
+          className={
+            VISUAL_PROOF
+              ? 'mx-auto grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,25rem)] lg:gap-x-12'
+              : 'prelaunch-hero mx-auto grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(300px,26rem)] lg:gap-14'
+          }
           style={{
             maxWidth: 'var(--prelaunch-max)',
             paddingInline: 'var(--prelaunch-gutter)',
-            paddingBlock: 'clamp(2rem, 6vw, 4.5rem) clamp(2.5rem, 5vw, 3.5rem)',
+            paddingBlock: VISUAL_PROOF
+              ? 'clamp(1.25rem, 4vw, 3rem) clamp(2rem, 4vw, 3rem)'
+              : 'clamp(2rem, 6vw, 4.5rem) clamp(2.5rem, 5vw, 3.5rem)',
           }}
         >
+          {VISUAL_PROOF ? (
+            <div className="min-w-0 space-y-6">
+              <VisualProofHeroCopy
+                onCta={() => track('waitlist_cta_click', { placement: 'hero_primary', variant: VARIANT })}
+              />
+              <VisualProofHeroVisual />
+            </div>
+          ) : (
           <div className={`prelaunch-hero-copy order-2 lg:order-1 ${mounted ? 'prelaunch-rise' : 'opacity-0'}`}>
             <p
               dir="ltr"
@@ -400,6 +422,7 @@ export default function PrelaunchLanding({
               </div>
             </div>
           </div>
+          )}
 
           <div
             id="waitlist"
@@ -424,16 +447,20 @@ export default function PrelaunchLanding({
               <div className="prelaunch-product-body px-5 py-5 sm:px-6 sm:py-6">
                 <WaitlistFormCard {...formProps} />
               </div>
+              {VISUAL_PROOF ? null : (
               <div className="hidden sm:block">
                 <DemoOpportunityCard />
               </div>
+              )}
             </div>
             {/* Demo below the form on phones so the form stays the hero visual */}
+            {VISUAL_PROOF ? null : (
             <div className="mt-3 sm:hidden">
               <div className="prelaunch-product overflow-hidden">
                 <DemoOpportunityCard standalone />
               </div>
             </div>
+            )}
           </div>
         </section>
 
@@ -451,6 +478,12 @@ export default function PrelaunchLanding({
           </ul>
         </div>
 
+        {VISUAL_PROOF ? (
+          <VisualProofSteps
+            onCta={() => track('waitlist_cta_click', { placement: 'value_band', variant: VARIANT })}
+          />
+        ) : (
+        <>
         <section
           id="how"
           className="mx-auto"
@@ -525,6 +558,8 @@ export default function PrelaunchLanding({
             </a>
           </div>
         </section>
+        </>
+        )}
 
         <section
           className="mx-auto"

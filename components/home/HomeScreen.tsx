@@ -17,6 +17,8 @@ import { SEO_CATEGORIES } from '@/lib/seo/marketplace-pages'
 import { jerusalemPriorityLinks } from '@/lib/seo/jerusalem-copy'
 import { resolveInternalLinkCitySlug } from '@/lib/seo/resolve-location'
 import type { Professional } from '@/types/professional'
+import VisualHomeScreen from '@/components/home/VisualHomeScreen'
+import type { VisualProofAccess } from '@/lib/visual-proof/access'
 
 function categoryHref(categorySlug: string, citySlug: string): string {
   if (SEO_CATEGORIES.some((c) => c.slug === categorySlug)) {
@@ -43,7 +45,11 @@ const FeaturedProCard = dynamic(
   }
 )
 
-export default function HomeScreen() {
+export default function HomeScreen({ access }: { access?: VisualProofAccess }) {
+  return featureFlags.visualProof ? <VisualHomeScreen access={access} /> : <LegacyHomeScreen />
+}
+
+function LegacyHomeScreen() {
   const { user } = useAuth()
   const { locale, dir, t } = useLocale()
   const [searchQuery, setSearchQuery] = useState('')

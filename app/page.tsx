@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
+import { featureFlags } from '@/lib/feature-flags'
+import { resolveHomeAccess } from '@/lib/visual-proof/access-server'
 import HomeScreen from '@/components/home/HomeScreen'
 import PrelaunchLanding from '@/components/marketing/PrelaunchLanding'
 import {
@@ -61,6 +63,9 @@ export default async function HomePage() {
   // Product UI stays on preview / localhost / PRODUCT_HOST (see shouldShowPrelaunchLanding).
   if (shouldShowPrelaunchLanding(host)) {
     return <PrelaunchLanding initialAudience="professional" />
+  }
+  if (featureFlags.visualProof) {
+    return <HomeScreen access={await resolveHomeAccess()} />
   }
   return <HomeScreen />
 }
